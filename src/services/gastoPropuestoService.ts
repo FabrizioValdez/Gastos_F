@@ -7,8 +7,8 @@ export interface GastoPropuesto {
   precio_unitario: number
   cantidad: number
   total: number
-  votos_positivos: number
-  votos_negativos: number
+  votos_positivos_count: number
+  votos_negativos_count: number
   usuario_id: number
 }
 
@@ -17,8 +17,14 @@ export interface CreateGastoPropuestoData {
   nombre: string
   precio_unitario: number
   cantidad: number
-  total: number
   usuario_id: number
+}
+
+export interface UpdateGastoPropuestoData {
+  categoria?: string
+  nombre?: string
+  precio_unitario?: number
+  cantidad?: number
 }
 
 export async function getGastosPropuestos(token: string): Promise<GastoPropuesto[]> {
@@ -48,6 +54,42 @@ export async function createGastoPropuesto(token: string, data: CreateGastoPropu
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error al crear gasto propuesto' }))
+    throw new Error(error.message || `Error ${res.status}`)
+  }
+
+  return res.json()
+}
+
+export async function votarGastoPropuesto(token: string, id: number, voto: 0 | 1): Promise<GastoPropuesto> {
+  const res = await fetch(`${API_URL}/gastos-propuestos/${id}/votar`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({ voto }),
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: 'Error al votar' }))
+    throw new Error(error.message || `Error ${res.status}`)
+  }
+
+  return res.json()
+}
+
+export async function updateGastoPropuesto(token: string, id: number, data: UpdateGastoPropuestoData): Promise<GastoPropuesto> {
+  const res = await fetch(`${API_URL}/gastos-propuestos/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: 'Error al actualizar' }))
     throw new Error(error.message || `Error ${res.status}`)
   }
 

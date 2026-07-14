@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getUsuarios, type User } from '../services/userService'
-import { getGastosPropuestos, type GastoPropuesto } from '../services/gastoPropuestoService'
+import { getGastosPropuestos, votarGastoPropuesto, type GastoPropuesto } from '../services/gastoPropuestoService'
 import ParticipantesSidebar from '../components/ParticipantesSidebar'
 import Header from '../components/Header'
 import CrearGastoModal from '../components/CrearGastoModal'
+import EditarGastoModal from '../components/EditarGastoModal'
 
 type Seccion = 'inicio' | 'gastos-propuestos'
 
@@ -15,6 +16,7 @@ export default function Home() {
   const [gastos, setGastos] = useState<GastoPropuesto[]>([])
   const [loadingGastos, setLoadingGastos] = useState(false)
   const [showModal, setShowModal] = useState(false)
+  const [editandoGasto, setEditandoGasto] = useState<GastoPropuesto | null>(null)
 
   useEffect(() => {
     if (!token) return
@@ -31,6 +33,8 @@ export default function Home() {
       .finally(() => setLoadingGastos(false))
   }, [seccion, token])
 
+  const [votandoId, setVotandoId] = useState<number | null>(null)
+
   const totalGeneral = gastos.reduce((sum, g) => sum + g.total, 0)
 
   function handleGastoUpdated() {
@@ -38,6 +42,19 @@ export default function Home() {
     getUsuarios(token).then((users) => {
       setParticipantes(users.filter((u) => Number(u.habilitado) === 1))
     })
+  }
+
+  async function handleVotar(id: number, voto: 0 | 1) {
+    if (!token || votandoId !== null) return
+    setVotandoId(id)
+    try {
+      const updated = await votarGastoPropuesto(token, id, voto)
+      setGastos((prev) => prev.map((g) => (g.id === id ? updated : g)))
+    } catch (err) {
+      console.error('Error al votar:', err)
+    } finally {
+      setVotandoId(null)
+    }
   }
 
   return (
@@ -115,6 +132,7 @@ export default function Home() {
                             <th className="p-2 text-right">Cantidad</th>
                             <th className="p-2 text-right">Total</th>
                             <th className="p-2 text-center">Votos</th>
+                            <th className="p-2 text-center">Acción</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -127,9 +145,44 @@ export default function Home() {
                               <td className="p-2 text-right">{g.cantidad}</td>
                               <td className="p-2 text-right">S/{g.total.toFixed(2)}</td>
                               <td className="p-2 text-center">
-                                <span style={{ color: '#4ade80' }}>+{g.votos_positivos}</span>
-                                {' '}
-                                <span style={{ color: '#f87171' }}>-{g.votos_negativos}</span>
+                                <div className="flex items-center justify-center gap-2">
+                                  <button
+                                    disabled={votandoId === g.id}
+                                    onClick={() => handleVotar(g.id, 1)}
+                                    className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none transition-opacity disabled:opacity-50"
+                                    style={{
+                                      background: 'var(--accent-bg)',
+                                      color: '#4ade80',
+                                    }}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-8 8h16z"/></svg>
+                                    {g.votos_positivos_count}
+                                  </button>
+                                  <button
+                                    disabled={votandoId === g.id}
+                                    onClick={() => handleVotar(g.id, 0)}
+                                    className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none transition-opacity disabled:opacity-50"
+                                    style={{
+                                      background: 'transparent',
+                                      border: '1px solid var(--border)',
+                                      color: '#f87171',
+                                    }}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l8-8H4z"/></svg>
+                                    {g.votos_negativos_count}
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="p-2 text-center">
+                                {g.usuario_id === user?.id && (
+                                  <button
+                                    onClick={() => setEditandoGasto(g)}
+                                    className="px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none"
+                                    style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--accent)' }}
+                                  >
+                                    Editar
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -160,6 +213,18 @@ export default function Home() {
             usuario_id={user?.id ?? 0}
           />
         )}
+
+        <EditarGastoModal
+          show={editandoGasto !== null}
+          gasto={editandoGasto}
+          onClose={() => setEditandoGasto(null)}
+          onUpdated={async () => {
+            if (!token) return
+            const updated = await getGastosPropuestos(token)
+            setGastos(updated)
+          }}
+          token={token}
+        />
       </main>
     </div>
   )

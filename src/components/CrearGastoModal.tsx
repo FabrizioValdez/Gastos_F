@@ -124,7 +124,6 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, usuar
                   ...form,
                   precio_unitario: Number(form.precio_unitario),
                   cantidad: Number(form.cantidad),
-                  total: Number(form.total),
                 }
                 await createGastoPropuesto(token, payload)
                 onClose()
