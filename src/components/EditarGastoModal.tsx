@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { updateGastoPropuesto, type GastoPropuesto } from '../services/gastoPropuestoService'
+import { createCategoria, type Categoria } from '../services/categoriaService'
 
 interface Props {
   show: boolean
@@ -7,17 +8,21 @@ interface Props {
   onClose: () => void
   onUpdated: () => void
   token: string | null
+  categorias: Categoria[]
+  onCategoriaCreada: (categoria: Categoria) => void
 }
 
-export default function EditarGastoModal({ show, gasto, onClose, onUpdated, token }: Props) {
+export default function EditarGastoModal({ show, gasto, onClose, onUpdated, token, categorias, onCategoriaCreada }: Props) {
   const [form, setForm] = useState({
-    categoria: gasto?.categoria ?? '',
+    categoria_id: String(gasto?.categoria_id ?? ''),
     nombre: gasto?.nombre ?? '',
     precio_unitario: String(gasto?.precio_unitario ?? ''),
     cantidad: String(gasto?.cantidad ?? ''),
   })
   const [actualizando, setActualizando] = useState(false)
   const [error, setError] = useState('')
+  const [creandoNuevaCategoria, setCreandoNuevaCategoria] = useState(false)
+  const [nuevaCategoria, setNuevaCategoria] = useState('')
 
   if (!show || !gasto) return null
 
@@ -34,13 +39,67 @@ export default function EditarGastoModal({ show, gasto, onClose, onUpdated, toke
 
         <div className="flex flex-col gap-1">
           <label className="text-sm" style={{ color: 'var(--text)' }}>Categoria</label>
-          <input
-            value={form.categoria}
-            onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-            className="px-3 py-2 rounded text-sm"
-            style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
-            required
-          />
+          {creandoNuevaCategoria ? (
+            <div className="flex gap-2">
+              <input
+                value={nuevaCategoria}
+                onChange={(e) => setNuevaCategoria(e.target.value)}
+                placeholder="Nombre de la nueva categoría"
+                className="flex-1 px-3 py-2 rounded text-sm"
+                style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
+                autoFocus
+              />
+              <button
+                disabled={!nuevaCategoria.trim() || actualizando}
+                onClick={async () => {
+                  if (!token || !nuevaCategoria.trim()) return
+                  setActualizando(true)
+                  try {
+                    const cat = await createCategoria(token, nuevaCategoria.trim())
+                    onCategoriaCreada(cat)
+                    setForm({ ...form, categoria_id: String(cat.id) })
+                    setCreandoNuevaCategoria(false)
+                    setNuevaCategoria('')
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Error al crear categoría')
+                  } finally {
+                    setActualizando(false)
+                  }
+                }}
+                className="px-3 py-2 rounded text-xs cursor-pointer font-inherit border-none text-white shrink-0"
+                style={{ background: 'var(--accent)' }}
+              >
+                OK
+              </button>
+              <button
+                onClick={() => { setCreandoNuevaCategoria(false); setNuevaCategoria('') }}
+                className="px-3 py-2 rounded text-xs cursor-pointer font-inherit border-none shrink-0"
+                style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-h)' }}
+              >
+                X
+              </button>
+            </div>
+          ) : (
+            <select
+              value={form.categoria_id}
+              onChange={(e) => {
+                if (e.target.value === '__nueva__') {
+                  setCreandoNuevaCategoria(true)
+                } else {
+                  setForm({ ...form, categoria_id: e.target.value })
+                }
+              }}
+              className="px-3 py-2 rounded text-sm"
+              style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
+              required
+            >
+              <option value="">Seleccionar categoría</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>{c.nombre}</option>
+              ))}
+              <option value="__nueva__">+ Nueva categoría</option>
+            </select>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">
@@ -93,14 +152,14 @@ export default function EditarGastoModal({ show, gasto, onClose, onUpdated, toke
             Cancelar
           </button>
           <button
-            disabled={actualizando}
+            disabled={actualizando || !form.categoria_id}
             onClick={async () => {
               setError('')
               setActualizando(true)
               try {
                 if (!token) return
                 await updateGastoPropuesto(token, gasto.id, {
-                  categoria: form.categoria,
+                  categoria_id: Number(form.categoria_id),
                   nombre: form.nombre,
                   precio_unitario: Number(form.precio_unitario),
                   cantidad: Number(form.cantidad),

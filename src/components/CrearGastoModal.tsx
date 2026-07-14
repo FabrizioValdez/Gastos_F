@@ -1,36 +1,36 @@
 import { useState } from 'react'
 import { createGastoPropuesto } from '../services/gastoPropuestoService'
+import { createCategoria, type Categoria } from '../services/categoriaService'
 
 interface Props {
   show: boolean
   onClose: () => void
   onCreated: () => void
   token: string | null
-  usuario_id: number
+  categorias: Categoria[]
+  onCategoriaCreada: (categoria: Categoria) => void
 }
 
 interface FormState {
-  categoria: string
+  categoria_id: string
   nombre: string
   precio_unitario: string
   cantidad: string
-  total: string
-  usuario_id: number
 }
 
 const initialState: FormState = {
-  categoria: '',
+  categoria_id: '',
   nombre: '',
   precio_unitario: '',
   cantidad: '',
-  total: '',
-  usuario_id: 0,
 }
 
-export default function CrearGastoModal({ show, onClose, onCreated, token, usuario_id }: Props) {
-  const [form, setForm] = useState<FormState>({ ...initialState, usuario_id })
+export default function CrearGastoModal({ show, onClose, onCreated, token, categorias, onCategoriaCreada }: Props) {
+  const [form, setForm] = useState<FormState>({ ...initialState })
   const [creando, setCreando] = useState(false)
   const [errorCrear, setErrorCrear] = useState('')
+  const [creandoNuevaCategoria, setCreandoNuevaCategoria] = useState(false)
+  const [nuevaCategoria, setNuevaCategoria] = useState('')
 
   if (!show) return null
 
@@ -47,13 +47,67 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, usuar
 
         <div className="flex flex-col gap-1">
           <label className="text-sm" style={{ color: 'var(--text)' }}>Categoria</label>
-          <input
-            value={form.categoria}
-            onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-            className="px-3 py-2 rounded text-sm"
-            style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
-            required
-          />
+          {creandoNuevaCategoria ? (
+            <div className="flex gap-2">
+              <input
+                value={nuevaCategoria}
+                onChange={(e) => setNuevaCategoria(e.target.value)}
+                placeholder="Nombre de la nueva categoría"
+                className="flex-1 px-3 py-2 rounded text-sm"
+                style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
+                autoFocus
+              />
+              <button
+                disabled={!nuevaCategoria.trim() || creando}
+                onClick={async () => {
+                  if (!token || !nuevaCategoria.trim()) return
+                  setCreando(true)
+                  try {
+                    const cat = await createCategoria(token, nuevaCategoria.trim())
+                    onCategoriaCreada(cat)
+                    setForm({ ...form, categoria_id: String(cat.id) })
+                    setCreandoNuevaCategoria(false)
+                    setNuevaCategoria('')
+                  } catch (err) {
+                    setErrorCrear(err instanceof Error ? err.message : 'Error al crear categoría')
+                  } finally {
+                    setCreando(false)
+                  }
+                }}
+                className="px-3 py-2 rounded text-xs cursor-pointer font-inherit border-none text-white shrink-0"
+                style={{ background: 'var(--accent)' }}
+              >
+                OK
+              </button>
+              <button
+                onClick={() => { setCreandoNuevaCategoria(false); setNuevaCategoria('') }}
+                className="px-3 py-2 rounded text-xs cursor-pointer font-inherit border-none shrink-0"
+                style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-h)' }}
+              >
+                X
+              </button>
+            </div>
+          ) : (
+            <select
+              value={form.categoria_id}
+              onChange={(e) => {
+                if (e.target.value === '__nueva__') {
+                  setCreandoNuevaCategoria(true)
+                } else {
+                  setForm({ ...form, categoria_id: e.target.value })
+                }
+              }}
+              className="px-3 py-2 rounded text-sm"
+              style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
+              required
+            >
+              <option value="">Seleccionar categoría</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>{c.nombre}</option>
+              ))}
+              <option value="__nueva__">+ Nueva categoría</option>
+            </select>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">
@@ -74,11 +128,7 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, usuar
             min="0"
             step="0.01"
             value={form.precio_unitario}
-            onChange={(e) => {
-              const pu = e.target.value
-              const total = pu === '' || form.cantidad === '' ? '' : String(Number(pu) * Number(form.cantidad))
-              setForm({ ...form, precio_unitario: pu, total })
-            }}
+            onChange={(e) => setForm({ ...form, precio_unitario: e.target.value })}
             className="px-3 py-2 rounded text-sm"
             style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
             required
@@ -90,13 +140,9 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, usuar
           <input
             type="number"
             min="0"
-            step="0.01"
+            step="1"
             value={form.cantidad}
-            onChange={(e) => {
-              const c = e.target.value
-              const total = c === '' || form.precio_unitario === '' ? '' : String(Number(c) * Number(form.precio_unitario))
-              setForm({ ...form, cantidad: c, total })
-            }}
+            onChange={(e) => setForm({ ...form, cantidad: e.target.value })}
             className="px-3 py-2 rounded text-sm"
             style={{ border: '1px solid var(--border)', background: 'var(--code-bg)', color: 'var(--text-h)' }}
             required
@@ -114,18 +160,18 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, usuar
             Cancelar
           </button>
           <button
-            disabled={creando}
+            disabled={creando || !form.categoria_id}
             onClick={async () => {
               setErrorCrear('')
               setCreando(true)
               try {
                 if (!token) return
-                const payload = {
-                  ...form,
+                await createGastoPropuesto(token, {
+                  categoria_id: Number(form.categoria_id),
+                  nombre: form.nombre,
                   precio_unitario: Number(form.precio_unitario),
                   cantidad: Number(form.cantidad),
-                }
-                await createGastoPropuesto(token, payload)
+                })
                 onClose()
                 onCreated()
               } catch (err) {

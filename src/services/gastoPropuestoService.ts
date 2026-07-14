@@ -7,7 +7,8 @@ export interface VotoInfo {
 
 export interface GastoPropuesto {
   id: number
-  categoria: string
+  categoria_id: number
+  categoria?: { id: number; nombre: string }
   nombre: string
   precio_unitario: number
   cantidad: number
@@ -19,15 +20,14 @@ export interface GastoPropuesto {
 }
 
 export interface CreateGastoPropuestoData {
-  categoria: string
+  categoria_id: number
   nombre: string
   precio_unitario: number
   cantidad: number
-  usuario_id: number
 }
 
 export interface UpdateGastoPropuestoData {
-  categoria?: string
+  categoria_id?: number
   nombre?: string
   precio_unitario?: number
   cantidad?: number

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getUsuarios, type User } from '../services/userService'
 import { getGastosPropuestos, votarGastoPropuesto, type GastoPropuesto } from '../services/gastoPropuestoService'
+import { getCategorias, type Categoria } from '../services/categoriaService'
 import ParticipantesSidebar from '../components/ParticipantesSidebar'
 import Header from '../components/Header'
 import CrearGastoModal from '../components/CrearGastoModal'
@@ -15,6 +16,7 @@ export default function Home() {
   const [participantes, setParticipantes] = useState<User[]>([])
   const [seccion, setSeccion] = useState<Seccion>('inicio')
   const [gastos, setGastos] = useState<GastoPropuesto[]>([])
+  const [categorias, setCategorias] = useState<Categoria[]>([])
   const [loadingGastos, setLoadingGastos] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [editandoGasto, setEditandoGasto] = useState<GastoPropuesto | null>(null)
@@ -30,9 +32,13 @@ export default function Home() {
   useEffect(() => {
     if (seccion !== 'gastos-propuestos' || !token) return
     setLoadingGastos(true)
-    getGastosPropuestos(token)
-      .then(setGastos)
-      .finally(() => setLoadingGastos(false))
+    Promise.all([
+      getGastosPropuestos(token),
+      getCategorias(token),
+    ]).then(([gastosData, categoriasData]) => {
+      setGastos(gastosData)
+      setCategorias(categoriasData)
+    }).finally(() => setLoadingGastos(false))
   }, [seccion, token])
 
   const [votandoId, setVotandoId] = useState<number | null>(null)
@@ -44,6 +50,10 @@ export default function Home() {
     getUsuarios(token).then((users) => {
       setParticipantes(users.filter((u) => Number(u.habilitado) === 1))
     })
+  }
+
+  function handleCategoriaCreada(categoria: Categoria) {
+    setCategorias((prev) => [...prev, categoria])
   }
 
   async function handleVotar(id: number, voto: 0 | 1) {
@@ -140,7 +150,7 @@ export default function Home() {
                         <tbody>
                           {gastos.map((g) => (
                             <tr key={g.id} style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-h)' }}>
-                              <td className="p-2">{g.categoria}</td>
+                              <td className="p-2">{g.categoria?.nombre}</td>
                               <td className="p-2">{g.nombre}</td>
                               <td className="p-2">{participantes.find((p) => p.id === g.usuario_id)?.nombre ?? g.usuario_id}</td>
                               <td className="p-2 text-right">S/{g.precio_unitario.toFixed(2)}</td>
@@ -218,11 +228,16 @@ export default function Home() {
             onClose={() => setShowModal(false)}
             onCreated={async () => {
               if (!token) return
-              const updated = await getGastosPropuestos(token)
-              setGastos(updated)
+              const [gastosData, categoriasData] = await Promise.all([
+                getGastosPropuestos(token),
+                getCategorias(token),
+              ])
+              setGastos(gastosData)
+              setCategorias(categoriasData)
             }}
             token={token}
-            usuario_id={user?.id ?? 0}
+            categorias={categorias}
+            onCategoriaCreada={handleCategoriaCreada}
           />
         )}
 
@@ -232,10 +247,16 @@ export default function Home() {
           onClose={() => setEditandoGasto(null)}
           onUpdated={async () => {
             if (!token) return
-            const updated = await getGastosPropuestos(token)
-            setGastos(updated)
+            const [gastosData, categoriasData] = await Promise.all([
+              getGastosPropuestos(token),
+              getCategorias(token),
+            ])
+            setGastos(gastosData)
+            setCategorias(categoriasData)
           }}
           token={token}
+          categorias={categorias}
+          onCategoriaCreada={handleCategoriaCreada}
         />
 
         <VerVotosModal
