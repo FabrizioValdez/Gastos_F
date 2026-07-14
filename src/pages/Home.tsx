@@ -12,6 +12,7 @@ export default function Home() {
   const { user, token, logout } = useAuth()
   const [participantes, setParticipantes] = useState<User[]>([])
   const [seccion, setSeccion] = useState<Seccion>('inicio')
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     if (!token) return
@@ -28,14 +29,33 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-screen">
-      <ParticipantesSidebar participantes={participantes} />
+    <div className="flex flex-col sm:flex-row min-h-screen">
+      <ParticipantesSidebar
+        participantes={participantes}
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+      />
 
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col min-w-0">
+        <div className="flex items-center sm:hidden px-3 pt-3">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="p-2 rounded cursor-pointer font-inherit border-none"
+            style={{ color: 'var(--text-h)', background: 'transparent' }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 12h18M3 6h18M3 18h18" />
+            </svg>
+          </button>
+          <span className="ml-2 text-sm font-semibold" style={{ color: 'var(--text-h)' }}>Participantes</span>
+        </div>
         <Header user={user} token={token} participantes={participantes} onLogout={logout} onGastoUpdated={handleGastoUpdated} />
 
-        <div className="flex flex-1">
-          <nav className="w-48 p-4 flex flex-col gap-1 shrink-0" style={{ borderRight: '1px solid var(--border)' }}>
+        <div className="flex flex-col sm:flex-row flex-1">
+          <nav
+            className="flex sm:flex-col w-full sm:w-48 gap-1 p-2 sm:p-4 shrink-0 overflow-x-auto"
+            style={{ borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}
+          >
             <button
               onClick={() => setSeccion('inicio')}
               className={`w-full text-left px-3 py-2 rounded text-sm cursor-pointer font-inherit border-none ${
@@ -62,7 +82,7 @@ export default function Home() {
             </button>
           </nav>
 
-          <div className="flex-1 p-6">
+          <div className="flex-1 p-4 sm:p-6 min-w-0">
             {seccion === 'inicio' && (
               <div className="text-center pt-8">
                 <h1 className="text-4xl font-medium m-0 mb-2" style={{ color: 'var(--text-h)' }}>Gastos</h1>

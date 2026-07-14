@@ -67,8 +67,8 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
   return (
     <>
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-semibold m-0" style={{ color: 'var(--text-h)' }}>Gastos Propuestos</h2>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+        <h2 className="text-xl sm:text-2xl font-semibold m-0" style={{ color: 'var(--text-h)' }}>Gastos Propuestos</h2>
         <button
           onClick={() => setShowModal(true)}
           className="px-4 py-2 rounded text-sm cursor-pointer font-inherit border-none text-white"
@@ -90,25 +90,25 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
             <table className="w-full text-sm text-left" style={{ borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text)' }}>
-                  <th className="p-2">Categoria</th>
-                  <th className="p-2">Nombre</th>
-                  <th className="p-2">Usuario</th>
-                  <th className="p-2 text-right">Precio Unit.</th>
-                  <th className="p-2 text-right">Cantidad</th>
-                  <th className="p-2 text-right">Total</th>
-                  <th className="p-2 text-center">Votos</th>
-                  <th className="p-2 text-center">Acción</th>
+                  <th className="p-1 sm:p-2">Categoria</th>
+                  <th className="p-1 sm:p-2">Nombre</th>
+                  <th className="p-1 sm:p-2">Usuario</th>
+                  <th className="p-1 sm:p-2 text-right">Precio Unit.</th>
+                  <th className="p-1 sm:p-2 text-right">Cantidad</th>
+                  <th className="p-1 sm:p-2 text-right">Total</th>
+                  <th className="p-1 sm:p-2 text-center">Votos</th>
+                  <th className="p-1 sm:p-2 text-center">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {gastos.map((g) => (
                   <tr key={g.id} style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-h)' }}>
-                    <td className="p-2">{g.categoria?.nombre}</td>
-                    <td className="p-2">{g.nombre}</td>
-                    <td className="p-2">{participantes.find((p) => p.id === g.usuario_id)?.nombre ?? g.usuario_id}</td>
-                    <td className="p-2 text-right">S/{g.precio_unitario.toFixed(2)}</td>
-                    <td className="p-2 text-right">{g.cantidad}</td>
-                    <td className="p-2 text-right">S/{g.total.toFixed(2)}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm">{g.categoria?.nombre}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm">{g.nombre}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm">{participantes.find((p) => p.id === g.usuario_id)?.nombre ?? g.usuario_id}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm text-right">S/{g.precio_unitario.toFixed(2)}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm text-right">{g.cantidad}</td>
+                    <td className="p-1 sm:p-2 text-xs sm:text-sm text-right">S/{g.total.toFixed(2)}</td>
                     <td className="p-2 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <button

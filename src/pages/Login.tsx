@@ -28,7 +28,7 @@ export default function Login() {
     <div className="flex justify-center items-center min-h-screen" style={{ background: 'var(--bg)' }}>
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 p-8 rounded-lg min-w-[320px]"
+        className="flex flex-col gap-4 p-6 sm:p-8 rounded-lg w-full max-w-[350px] mx-4"
         style={{ border: '1px solid var(--border)', background: 'var(--code-bg)' }}
       >
         <h1 className="text-2xl font-semibold m-0 text-center" style={{ color: 'var(--text-h)' }}>

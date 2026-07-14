@@ -2,17 +2,29 @@ import type { User } from '../services/userService'
 
 interface Props {
   participantes: User[]
+  open?: boolean
+  onClose?: () => void
 }
 
-export default function ParticipantesSidebar({ participantes }: Props) {
-  return (
-    <aside
-      className="w-[260px] p-4 flex flex-col gap-2 shrink-0"
-      style={{ borderRight: '1px solid var(--border)', background: 'var(--code-bg)' }}
-    >
-      <h2 className="text-lg font-semibold m-0 mb-2" style={{ color: 'var(--text-h)' }}>
-        Participantes
-      </h2>
+export default function ParticipantesSidebar({ participantes, open, onClose }: Props) {
+  const content = (
+    <>
+      <div className="flex items-center justify-between sm:justify-normal mb-2">
+        <h2 className="text-lg font-semibold m-0" style={{ color: 'var(--text-h)' }}>
+          Participantes
+        </h2>
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="sm:hidden p-1 rounded cursor-pointer font-inherit border-none"
+            style={{ color: 'var(--text)', background: 'transparent' }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+      </div>
       {participantes.map((p) => (
         <div
           key={p.id}
@@ -35,6 +47,39 @@ export default function ParticipantesSidebar({ participantes }: Props) {
           <span className="font-bold">S/{participantes.reduce((sum, p) => sum + p.gasto, 0).toFixed(2)}</span>
         </div>
       )}
-    </aside>
+    </>
+  )
+
+  return (
+    <>
+      <aside
+        className="hidden sm:flex w-[260px] p-4 flex-col gap-2 shrink-0"
+        style={{ borderRight: '1px solid var(--border)', background: 'var(--code-bg)' }}
+      >
+        {content}
+      </aside>
+
+      <div
+        className={`fixed inset-0 z-50 sm:hidden transition-all duration-300 ease-out ${
+          open ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        <div
+          className={`fixed inset-0 transition-opacity duration-300 ${
+            open ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{ background: 'rgba(0,0,0,0.6)' }}
+          onClick={onClose}
+        />
+        <aside
+          className={`fixed top-0 left-0 h-full w-[260px] p-4 flex flex-col gap-2 z-50 transition-transform duration-300 ease-out ${
+            open ? 'translate-x-0' : '-translate-x-full'
+          }`}
+          style={{ background: 'var(--code-bg)', borderRight: '1px solid var(--border)' }}
+        >
+          {content}
+        </aside>
+      </div>
+    </>
   )
 }

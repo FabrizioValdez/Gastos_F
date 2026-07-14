@@ -40,7 +40,7 @@ export default function CrearGastoModal({ show, onClose, onCreated, token, categ
       style={{ background: 'rgba(0,0,0,0.6)' }}
     >
       <div
-        className="p-6 rounded-lg w-[400px] flex flex-col gap-4"
+        className="p-6 rounded-lg w-full max-w-[400px] mx-4 flex flex-col gap-4"
         style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
       >
         <h3 className="text-lg font-semibold m-0" style={{ color: 'var(--text-h)' }}>Crear Gasto Propuesto</h3>
