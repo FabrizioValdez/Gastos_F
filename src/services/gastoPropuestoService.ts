@@ -1,5 +1,10 @@
 const API_URL = import.meta.env.VITE_API_URL
 
+export interface VotoInfo {
+  voto: 0 | 1
+  usuario: { id: number; nombre: string }
+}
+
 export interface GastoPropuesto {
   id: number
   categoria: string
@@ -9,6 +14,7 @@ export interface GastoPropuesto {
   total: number
   votos_positivos_count: number
   votos_negativos_count: number
+  votos?: VotoInfo[]
   usuario_id: number
 }
 

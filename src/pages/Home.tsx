@@ -6,6 +6,7 @@ import ParticipantesSidebar from '../components/ParticipantesSidebar'
 import Header from '../components/Header'
 import CrearGastoModal from '../components/CrearGastoModal'
 import EditarGastoModal from '../components/EditarGastoModal'
+import VerVotosModal from '../components/VerVotosModal'
 
 type Seccion = 'inicio' | 'gastos-propuestos'
 
@@ -17,6 +18,7 @@ export default function Home() {
   const [loadingGastos, setLoadingGastos] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [editandoGasto, setEditandoGasto] = useState<GastoPropuesto | null>(null)
+  const [verVotosGasto, setVerVotosGasto] = useState<GastoPropuesto | null>(null)
 
   useEffect(() => {
     if (!token) return
@@ -174,15 +176,25 @@ export default function Home() {
                                 </div>
                               </td>
                               <td className="p-2 text-center">
-                                {g.usuario_id === user?.id && (
+                                <div className="flex items-center justify-center gap-2">
                                   <button
-                                    onClick={() => setEditandoGasto(g)}
-                                    className="px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none"
-                                    style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--accent)' }}
+                                    onClick={() => setVerVotosGasto(g)}
+                                    className="flex items-center px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none"
+                                    style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)' }}
+                                    title="Ver votos"
                                   >
-                                    Editar
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                   </button>
-                                )}
+                                  {g.usuario_id === user?.id && (
+                                    <button
+                                      onClick={() => setEditandoGasto(g)}
+                                      className="px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none"
+                                      style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--accent)' }}
+                                    >
+                                      Editar
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -224,6 +236,12 @@ export default function Home() {
             setGastos(updated)
           }}
           token={token}
+        />
+
+        <VerVotosModal
+          show={verVotosGasto !== null}
+          gasto={verVotosGasto}
+          onClose={() => setVerVotosGasto(null)}
         />
       </main>
     </div>
