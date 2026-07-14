@@ -1,0 +1,115 @@
+import { useState } from 'react'
+import { updateGasto, type User } from '../services/userService'
+
+const MAX_GASTO = 1500
+
+interface Props {
+  user: { id: number; nombre: string } | null
+  token: string | null
+  participantes: User[]
+  onLogout: () => void
+  onGastoUpdated: () => void
+}
+
+export default function Header({ user, token, participantes, onLogout, onGastoUpdated }: Props) {
+  const [editandoGasto, setEditandoGasto] = useState(false)
+  const [gastoEdit, setGastoEdit] = useState('')
+  const [errorMonto, setErrorMonto] = useState('')
+
+  return (
+    <header
+      className="flex items-center gap-4 px-4 py-3"
+      style={{ borderBottom: '1px solid var(--border)' }}
+    >
+      <span style={{ color: 'var(--text)' }}>Bienvenido, {user?.nombre}</span>
+
+      <div
+        className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded text-sm"
+        style={{ border: '1px solid var(--border)', background: 'var(--code-bg)' }}
+      >
+        {editandoGasto ? (
+          <>
+            <span style={{ color: 'var(--text)' }}>Gasto:</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              max={MAX_GASTO}
+              value={gastoEdit}
+              onChange={(e) => {
+                const val = e.target.value
+                if (Number(val) > MAX_GASTO) {
+                  setGastoEdit(String(MAX_GASTO))
+                  setErrorMonto(`Máximo S/${MAX_GASTO}`)
+                } else {
+                  setGastoEdit(val)
+                  setErrorMonto('')
+                }
+              }}
+              className="w-24 px-2 py-0.5 rounded text-sm"
+              style={{ border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)' }}
+              autoFocus
+            />
+            {errorMonto && (
+              <span className="text-xs" style={{ color: '#f87171' }}>{errorMonto}</span>
+            )}
+            <button
+              onClick={async () => {
+                if (!token || !user) return
+                const monto = Number(gastoEdit)
+                if (monto > MAX_GASTO) {
+                  setErrorMonto(`Máximo S/${MAX_GASTO}`)
+                  return
+                }
+                await updateGasto(token, user.id, monto)
+                onGastoUpdated()
+                setEditandoGasto(false)
+                setErrorMonto('')
+              }}
+              className="px-2 py-0.5 rounded text-xs cursor-pointer font-inherit border-none text-white"
+              style={{ background: 'var(--accent)' }}
+            >
+              OK
+            </button>
+            <button
+              onClick={() => {
+                setEditandoGasto(false)
+                setErrorMonto('')
+              }}
+              className="px-2 py-0.5 rounded text-xs cursor-pointer font-inherit"
+              style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-h)' }}
+            >
+              X
+            </button>
+          </>
+        ) : (
+          <>
+            <span style={{ color: 'var(--text)' }}>Monto:</span>
+            <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+              S/{participantes.find((p) => p.id === user?.id)?.gasto.toFixed(2) ?? '0.00'}
+            </span>
+            <button
+              onClick={() => {
+                const p = participantes.find((p) => p.id === user?.id)
+                setGastoEdit(p ? String(p.gasto) : '0')
+                setEditandoGasto(true)
+              }}
+              className="px-2 py-0.5 rounded text-xs cursor-pointer font-inherit border-none"
+              style={{ background: 'transparent', color: 'var(--accent)' }}
+            >
+              Editar
+            </button>
+          </>
+        )}
+      </div>
+
+      <button
+        onClick={onLogout}
+        className="px-3 py-1.5 rounded text-sm cursor-pointer font-inherit"
+        style={{ border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-h)' }}
+      >
+        Cerrar sesión
+      </button>
+    </header>
+  )
+}

@@ -1,0 +1,81 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+export default function Login() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [nombre, setNombre] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await login(nombre, password)
+      navigate('/')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex justify-center items-center min-h-screen" style={{ background: 'var(--bg)' }}>
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 p-8 rounded-lg min-w-[320px]"
+        style={{ border: '1px solid var(--border)', background: 'var(--code-bg)' }}
+      >
+        <h1 className="text-2xl font-semibold m-0 text-center" style={{ color: 'var(--text-h)' }}>
+          Iniciar Sesión
+        </h1>
+
+        <label htmlFor="nombre" className="text-sm" style={{ color: 'var(--text)' }}>Nombre</label>
+        <input
+          id="nombre"
+          type="text"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          required
+          className="px-3 py-2 rounded text-base"
+          style={{ border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', font: 'inherit' }}
+        />
+
+        <label htmlFor="password" className="text-sm" style={{ color: 'var(--text)' }}>Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          className="px-3 py-2 rounded text-base"
+          style={{ border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', font: 'inherit' }}
+        />
+
+        {error && <p className="text-red-500 text-sm m-0">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="px-4 py-2.5 rounded text-white text-base font-inherit cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed border-none"
+          style={{ background: 'var(--accent)' }}
+        >
+          {loading ? 'Ingresando...' : 'Ingresar'}
+        </button>
+
+        <Link
+          to="/register"
+          className="text-center text-sm"
+          style={{ color: 'var(--accent)' }}
+        >
+          Registrarse
+        </Link>
+      </form>
+    </div>
+  )
+}
