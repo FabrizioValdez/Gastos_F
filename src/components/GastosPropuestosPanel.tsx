@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getGastosPropuestos, votarGastoPropuesto, type GastoPropuesto } from '../services/gastoPropuestoService'
+import { getGastosPropuestos, votarGastoPropuesto, toggleVotacion, type GastoPropuesto } from '../services/gastoPropuestoService'
 import { getCategorias, type Categoria } from '../services/categoriaService'
 import CrearGastoModal from './CrearGastoModal'
 import EditarGastoModal from './EditarGastoModal'
@@ -51,6 +51,18 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
       console.error('Error al votar:', err)
     } finally {
       setVotandoId(null)
+    }
+  }
+
+  async function handleToggleVotacion(id: number) {
+    if (!token) return
+    try {
+      const updated = await toggleVotacion(token, id)
+      setGastos((prev) => prev.map((g) => (g.id === id ? updated : g)))
+      setVerVotosGasto(updated)
+      onGastoUpdated()
+    } catch (err) {
+      console.error('Error al cambiar votación:', err)
     }
   }
 
@@ -112,7 +124,7 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
                     <td className="p-2 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <button
-                          disabled={votandoId === g.id}
+                          disabled={votandoId === g.id || !g.votacion_abierta}
                           onClick={() => handleVotar(g.id, 1)}
                           className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none transition-opacity disabled:opacity-50"
                           style={{
@@ -124,7 +136,7 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
                           {g.votos_positivos_count}
                         </button>
                         <button
-                          disabled={votandoId === g.id}
+                          disabled={votandoId === g.id || !g.votacion_abierta}
                           onClick={() => handleVotar(g.id, 0)}
                           className="flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer font-inherit border-none transition-opacity disabled:opacity-50"
                           style={{
@@ -197,7 +209,10 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
       <VerVotosModal
         show={verVotosGasto !== null}
         gasto={verVotosGasto}
+        user={user}
+        token={token}
         onClose={() => setVerVotosGasto(null)}
+        onToggleVotacion={handleToggleVotacion}
       />
     </>
   )

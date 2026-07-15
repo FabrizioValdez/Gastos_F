@@ -17,6 +17,7 @@ export interface GastoPropuesto {
   votos_negativos_count: number
   votos?: VotoInfo[]
   usuario_id: number
+  votacion_abierta: boolean
 }
 
 export interface CreateGastoPropuestoData {
@@ -78,6 +79,23 @@ export async function votarGastoPropuesto(token: string, id: number, voto: 0 | 1
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error al votar' }))
+    throw new Error(error.message || `Error ${res.status}`)
+  }
+
+  return res.json()
+}
+
+export async function toggleVotacion(token: string, id: number): Promise<GastoPropuesto> {
+  const res = await fetch(`${API_URL}/gastos-propuestos/${id}/toggle-votacion`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: 'Error al cambiar estado de votación' }))
     throw new Error(error.message || `Error ${res.status}`)
   }
 
