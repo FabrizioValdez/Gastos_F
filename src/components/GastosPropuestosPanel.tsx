@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
-import { getGastosPropuestos, votarGastoPropuesto, toggleVotacion, type GastoPropuesto } from '../services/gastoPropuestoService'
+import { useEffect, useMemo, useState } from 'react'
+import { votarGastoPropuesto, toggleVotacion, type GastoPropuesto } from '../services/gastoPropuestoService'
 import { getCategorias, type Categoria } from '../services/categoriaService'
+import { filtrarGastos, ordenarGastos, type FiltroVoto, type SortOption } from '../utils/filtroGastos'
+import FiltroGastos from './FiltroGastos'
 import CrearGastoModal from './CrearGastoModal'
 import EditarGastoModal from './EditarGastoModal'
 import VerVotosModal from './VerVotosModal'
@@ -10,12 +12,15 @@ interface Props {
   token: string | null
   user: { id: number; nombre: string } | null
   participantes: User[]
+  gastos: GastoPropuesto[]
   onGastoUpdated: () => void
+  onGastoActualizado: (gasto: GastoPropuesto) => void
 }
 
-export default function GastosPropuestosPanel({ token, user, participantes, onGastoUpdated }: Props) {
-  const [gastos, setGastos] = useState<GastoPropuesto[]>([])
+export default function GastosPropuestosPanel({ token, user, participantes, gastos, onGastoUpdated, onGastoActualizado }: Props) {
   const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [filtro, setFiltro] = useState<FiltroVoto>('todos')
+  const [sort, setSort] = useState<SortOption>('total-desc')
   const [loading, setLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [editandoGasto, setEditandoGasto] = useState<GastoPropuesto | null>(null)
@@ -25,14 +30,15 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
   useEffect(() => {
     if (!token) return
     setLoading(true)
-    Promise.all([
-      getGastosPropuestos(token),
-      getCategorias(token),
-    ]).then(([gastosData, categoriasData]) => {
-      setGastos(gastosData)
+    getCategorias(token).then((categoriasData) => {
       setCategorias(categoriasData)
     }).finally(() => setLoading(false))
   }, [token])
+
+  const gastosFiltrados = useMemo(
+    () => ordenarGastos(filtrarGastos(gastos, filtro, user?.id ?? null), sort),
+    [gastos, filtro, sort, user?.id],
+  )
 
   const totalGeneral = gastos.reduce((sum, g) => sum + g.total, 0)
 
@@ -45,8 +51,7 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
     setVotandoId(id)
     try {
       const updated = await votarGastoPropuesto(token, id, voto)
-      setGastos((prev) => prev.map((g) => (g.id === id ? updated : g)))
-      onGastoUpdated()
+      onGastoActualizado(updated)
     } catch (err) {
       console.error('Error al votar:', err)
     } finally {
@@ -58,9 +63,8 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
     if (!token) return
     try {
       const updated = await toggleVotacion(token, id)
-      setGastos((prev) => prev.map((g) => (g.id === id ? updated : g)))
       setVerVotosGasto(updated)
-      onGastoUpdated()
+      onGastoActualizado(updated)
     } catch (err) {
       console.error('Error al cambiar votación:', err)
     }
@@ -68,11 +72,8 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
 
   async function refreshGastosYCategorias() {
     if (!token) return
-    const [gastosData, categoriasData] = await Promise.all([
-      getGastosPropuestos(token),
-      getCategorias(token),
-    ])
-    setGastos(gastosData)
+    onGastoUpdated()
+    const categoriasData = await getCategorias(token)
     setCategorias(categoriasData)
   }
 
@@ -81,13 +82,23 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
         <h2 className="text-xl sm:text-2xl font-semibold m-0" style={{ color: 'var(--text-h)' }}>Gastos Propuestos</h2>
-        <button
-          onClick={() => setShowModal(true)}
-          className="px-4 py-2 rounded text-sm cursor-pointer font-inherit border-none text-white"
-          style={{ background: 'var(--accent)' }}
-        >
-          + Crear Gasto
-        </button>
+        <div className="flex items-center gap-2">
+          <FiltroGastos
+            gastos={gastos}
+            userId={user?.id ?? null}
+            filtro={filtro}
+            sort={sort}
+            onFilterChange={setFiltro}
+            onSortChange={setSort}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="px-4 py-2 rounded text-sm cursor-pointer font-inherit border-none text-white"
+            style={{ background: 'var(--accent)' }}
+          >
+            + Crear Gasto
+          </button>
+        </div>
       </div>
 
       {loading && <p style={{ color: 'var(--text)' }}>Cargando...</p>}
@@ -96,7 +107,11 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
         <p style={{ color: 'var(--text)' }}>No hay gastos propuestos</p>
       )}
 
-      {!loading && gastos.length > 0 && (
+      {!loading && gastos.length > 0 && gastosFiltrados.length === 0 && (
+        <p style={{ color: 'var(--text)' }}>Ningún gasto coincide con el filtro</p>
+      )}
+
+      {!loading && gastosFiltrados.length > 0 && (
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left" style={{ borderCollapse: 'collapse' }}>
@@ -113,7 +128,7 @@ export default function GastosPropuestosPanel({ token, user, participantes, onGa
                 </tr>
               </thead>
               <tbody>
-                {gastos.map((g) => (
+                {gastosFiltrados.map((g) => (
                   <tr key={g.id} style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-h)' }}>
                     <td className="p-1 sm:p-2 text-xs sm:text-sm">{g.categoria?.nombre}</td>
                     <td className="p-1 sm:p-2 text-xs sm:text-sm">{g.nombre}</td>

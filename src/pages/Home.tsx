@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getUsuarios } from '../services/userService'
 import { getGastosPropuestos } from '../services/gastoPropuestoService'
 import ParticipantesSidebar from '../components/ParticipantesSidebar'
 import Header from '../components/Header'
 import GastosPropuestosPanel from '../components/GastosPropuestosPanel'
-import { calcularBalances, type Balances } from '../utils/balance'
+import { calcularBalances } from '../utils/balance'
 import type { User } from '../services/userService'
 import type { GastoPropuesto } from '../services/gastoPropuestoService'
 
@@ -29,9 +29,12 @@ export default function Home() {
     })
   }, [token])
 
-  const balances: Balances = calcularBalances(participantes, gastos)
+  const balances = useMemo(
+    () => calcularBalances(participantes, gastos),
+    [participantes, gastos]
+  )
 
-  function handleGastoUpdated() {
+  const handleGastoUpdated = useCallback(() => {
     if (!token) return
     Promise.all([
       getUsuarios(token),
@@ -40,7 +43,13 @@ export default function Home() {
       setParticipantes(users.filter((u) => Number(u.habilitado) === 1))
       setGastos(gastosData)
     })
-  }
+  }, [token])
+
+  const handleGastoActualizado = useCallback((gasto: GastoPropuesto) => {
+    setGastos((prev) => prev.map((g) => (g.id === gasto.id ? gasto : g)))
+  }, [])
+
+  const handleDrawerClose = useCallback(() => setDrawerOpen(false), [])
 
   return (
     <div className="flex flex-col sm:flex-row min-h-screen">
@@ -48,7 +57,7 @@ export default function Home() {
         participantes={participantes}
         balances={balances}
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={handleDrawerClose}
       />
 
       <main className="flex-1 flex flex-col min-w-0">
@@ -110,7 +119,9 @@ export default function Home() {
                 token={token}
                 user={user}
                 participantes={participantes}
+                gastos={gastos}
                 onGastoUpdated={handleGastoUpdated}
+                onGastoActualizado={handleGastoActualizado}
               />
             )}
           </div>

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { User } from '../services/userService'
 import type { Balances } from '../utils/balance'
 
@@ -8,7 +9,7 @@ interface Props {
   onClose?: () => void
 }
 
-export default function ParticipantesSidebar({ participantes, balances, open, onClose }: Props) {
+function ParticipantesSidebar({ participantes, balances, open, onClose }: Props) {
   const content = (
     <>
       <div className="flex items-center justify-between sm:justify-normal mb-2">
@@ -100,3 +101,5 @@ export default function ParticipantesSidebar({ participantes, balances, open, on
     </>
   )
 }
+
+export default memo(ParticipantesSidebar)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { updateGasto, type User } from '../services/userService'
 import type { Balances } from '../utils/balance'
 
@@ -13,7 +13,7 @@ interface Props {
   onGastoUpdated: () => void
 }
 
-export default function Header({ user, token, participantes, balances, onLogout, onGastoUpdated }: Props) {
+function Header({ user, token, participantes, balances, onLogout, onGastoUpdated }: Props) {
   const [editandoGasto, setEditandoGasto] = useState(false)
   const [gastoEdit, setGastoEdit] = useState('')
   const [errorMonto, setErrorMonto] = useState('')
@@ -127,3 +127,5 @@ export default function Header({ user, token, participantes, balances, onLogout,
     </header>
   )
 }
+
+export default memo(Header)
