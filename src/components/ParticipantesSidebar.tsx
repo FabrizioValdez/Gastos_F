@@ -1,12 +1,14 @@
 import type { User } from '../services/userService'
+import type { Balances } from '../utils/balance'
 
 interface Props {
   participantes: User[]
+  balances: Balances
   open?: boolean
   onClose?: () => void
 }
 
-export default function ParticipantesSidebar({ participantes, open, onClose }: Props) {
+export default function ParticipantesSidebar({ participantes, balances, open, onClose }: Props) {
   const content = (
     <>
       <div className="flex items-center justify-between sm:justify-normal mb-2">
@@ -25,16 +27,31 @@ export default function ParticipantesSidebar({ participantes, open, onClose }: P
           </button>
         )}
       </div>
-      {participantes.map((p) => (
-        <div
-          key={p.id}
-          className="px-3 py-2 rounded text-[0.95rem] flex justify-between items-center"
-          style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-h)' }}
-        >
-          <span>{p.nombre}</span>
-          <span className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>S/{p.gasto.toFixed(2)}</span>
-        </div>
-      ))}
+      {participantes.map((p) => {
+        const b = balances[p.id]
+        return (
+          <div
+            key={p.id}
+            className="px-3 py-2 rounded text-[0.95rem] flex flex-col gap-1"
+            style={{ background: 'var(--bg)', border: '1px solid var(--border)', color: 'var(--text-h)' }}
+          >
+            <div className="flex justify-between items-center">
+              <span className="font-medium">{p.nombre}</span>
+              {b && (
+                <span className="text-xs font-semibold" style={{ color: b.saldo >= 0 ? '#4ade80' : '#f87171' }}>
+                  Saldo: S/{b.saldo.toFixed(2)}
+                </span>
+              )}
+            </div>
+            {b && (
+              <div className="flex justify-between text-xs" style={{ color: 'var(--text)' }}>
+                <span>Aporte: S/{b.montoInicial.toFixed(2)}</span>
+                <span>Gastos: S/{b.gastosAsignados.toFixed(2)}</span>
+              </div>
+            )}
+          </div>
+        )
+      })}
       {participantes.length === 0 && (
         <p className="text-sm m-0" style={{ color: 'var(--text)' }}>Sin participantes</p>
       )}
@@ -43,7 +60,7 @@ export default function ParticipantesSidebar({ participantes, open, onClose }: P
           className="px-3 py-2 rounded text-[0.95rem] flex justify-between items-center mt-auto"
           style={{ background: 'var(--accent-bg)', border: '1px solid var(--accent)', color: 'var(--accent)' }}
         >
-          <span className="font-semibold">Total recaudado</span>
+          <span className="font-semibold">Total aportado</span>
           <span className="font-bold">S/{participantes.reduce((sum, p) => sum + p.gasto, 0).toFixed(2)}</span>
         </div>
       )}

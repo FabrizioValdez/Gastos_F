@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { updateGasto, type User } from '../services/userService'
+import type { Balances } from '../utils/balance'
 
 const MAX_GASTO = 1500
 
@@ -7,11 +8,12 @@ interface Props {
   user: { id: number; nombre: string } | null
   token: string | null
   participantes: User[]
+  balances: Balances
   onLogout: () => void
   onGastoUpdated: () => void
 }
 
-export default function Header({ user, token, participantes, onLogout, onGastoUpdated }: Props) {
+export default function Header({ user, token, participantes, balances, onLogout, onGastoUpdated }: Props) {
   const [editandoGasto, setEditandoGasto] = useState(false)
   const [gastoEdit, setGastoEdit] = useState('')
   const [errorMonto, setErrorMonto] = useState('')
@@ -84,10 +86,22 @@ export default function Header({ user, token, participantes, onLogout, onGastoUp
           </>
         ) : (
           <>
-            <span style={{ color: 'var(--text)' }}>Monto:</span>
+            <span style={{ color: 'var(--text)' }}>Monto inicial:</span>
             <span className="font-semibold" style={{ color: 'var(--accent)' }}>
               S/{participantes.find((p) => p.id === user?.id)?.gasto.toFixed(2) ?? '0.00'}
             </span>
+            {user && balances[user.id] && (
+              <>
+                <span className="hidden sm:inline" style={{ color: 'var(--text)', opacity: 0.6 }}>|</span>
+                <span className="hidden sm:inline" style={{ color: 'var(--text)' }}>Saldo:</span>
+                <span
+                  className="font-semibold hidden sm:inline"
+                  style={{ color: balances[user.id].saldo >= 0 ? 'var(--accent)' : '#f87171' }}
+                >
+                  S/{balances[user.id].saldo.toFixed(2)}
+                </span>
+              </>
+            )}
             <button
               onClick={() => {
                 const p = participantes.find((p) => p.id === user?.id)

@@ -1,30 +1,44 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getUsuarios } from '../services/userService'
+import { getGastosPropuestos } from '../services/gastoPropuestoService'
 import ParticipantesSidebar from '../components/ParticipantesSidebar'
 import Header from '../components/Header'
 import GastosPropuestosPanel from '../components/GastosPropuestosPanel'
+import { calcularBalances, type Balances } from '../utils/balance'
 import type { User } from '../services/userService'
+import type { GastoPropuesto } from '../services/gastoPropuestoService'
 
 type Seccion = 'inicio' | 'gastos-propuestos'
 
 export default function Home() {
   const { user, token, logout } = useAuth()
   const [participantes, setParticipantes] = useState<User[]>([])
+  const [gastos, setGastos] = useState<GastoPropuesto[]>([])
   const [seccion, setSeccion] = useState<Seccion>('inicio')
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     if (!token) return
-    getUsuarios(token).then((users) => {
+    Promise.all([
+      getUsuarios(token),
+      getGastosPropuestos(token),
+    ]).then(([users, gastosData]) => {
       setParticipantes(users.filter((u) => Number(u.habilitado) === 1))
+      setGastos(gastosData)
     })
   }, [token])
 
+  const balances: Balances = calcularBalances(participantes, gastos)
+
   function handleGastoUpdated() {
     if (!token) return
-    getUsuarios(token).then((users) => {
+    Promise.all([
+      getUsuarios(token),
+      getGastosPropuestos(token),
+    ]).then(([users, gastosData]) => {
       setParticipantes(users.filter((u) => Number(u.habilitado) === 1))
+      setGastos(gastosData)
     })
   }
 
@@ -32,6 +46,7 @@ export default function Home() {
     <div className="flex flex-col sm:flex-row min-h-screen">
       <ParticipantesSidebar
         participantes={participantes}
+        balances={balances}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
       />
@@ -49,7 +64,7 @@ export default function Home() {
           </button>
           <span className="ml-2 text-sm font-semibold" style={{ color: 'var(--text-h)' }}>Participantes</span>
         </div>
-        <Header user={user} token={token} participantes={participantes} onLogout={logout} onGastoUpdated={handleGastoUpdated} />
+        <Header user={user} token={token} participantes={participantes} balances={balances} onLogout={logout} onGastoUpdated={handleGastoUpdated} />
 
         <div className="flex flex-col sm:flex-row flex-1">
           <nav
