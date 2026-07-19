@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { registerUser } from '../services/authService'
+import { registerUser } from '../features/usuarios/services/authService'
 
 export default function Register() {
   const navigate = useNavigate()

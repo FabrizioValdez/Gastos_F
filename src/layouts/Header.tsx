@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
-import { updateGasto, type User } from '../services/userService'
-import type { Balances } from '../utils/balance'
+import { updateGasto, type User } from '../features/usuarios/services/userService'
+import type { Balances } from '../features/gastos/utils/balance'
 
 const MAX_GASTO = 1500
 

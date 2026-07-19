@@ -1,5 +1,5 @@
 import type { GastoPropuesto } from '../services/gastoPropuestoService'
-import type { User } from '../services/userService'
+import type { User } from '../../usuarios/services/userService'
 
 export interface UserBalance {
   montoInicial: number

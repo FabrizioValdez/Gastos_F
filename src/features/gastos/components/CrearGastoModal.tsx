@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createGastoPropuesto } from '../services/gastoPropuestoService'
-import { createCategoria, type Categoria } from '../services/categoriaService'
+import { createCategoria, type Categoria } from '../../categorias/services/categoriaService'
 
 interface Props {
   show: boolean

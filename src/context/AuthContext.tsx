@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
-import { login as loginApi, type LoginResponse } from '../services/authService'
+import { login as loginApi, type LoginResponse } from '../features/usuarios/services/authService'
 
 interface AuthState {
   user: LoginResponse['usuario'] | null

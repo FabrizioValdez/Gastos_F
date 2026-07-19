@@ -1,6 +1,6 @@
 import { memo } from 'react'
-import type { User } from '../services/userService'
-import type { Balances } from '../utils/balance'
+import type { User } from '../features/usuarios/services/userService'
+import type { Balances } from '../features/gastos/utils/balance'
 
 interface Props {
   participantes: User[]

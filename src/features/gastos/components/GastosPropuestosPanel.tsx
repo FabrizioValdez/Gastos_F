@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { votarGastoPropuesto, toggleVotacion, type GastoPropuesto } from '../services/gastoPropuestoService'
-import { getCategorias, type Categoria } from '../services/categoriaService'
+import { getCategorias, type Categoria } from '../../categorias/services/categoriaService'
 import { filtrarGastos, ordenarGastos, type FiltroVoto, type SortOption } from '../utils/filtroGastos'
 import FiltroGastos from './FiltroGastos'
 import CrearGastoModal from './CrearGastoModal'
 import EditarGastoModal from './EditarGastoModal'
 import VerVotosModal from './VerVotosModal'
-import type { User } from '../services/userService'
+import type { User } from '../../usuarios/services/userService'
 
 interface Props {
   token: string | null
@@ -216,6 +216,7 @@ export default function GastosPropuestosPanel({ token, user, participantes, gast
         gasto={editandoGasto}
         onClose={() => setEditandoGasto(null)}
         onUpdated={refreshGastosYCategorias}
+        onGastoActualizado={onGastoActualizado}
         token={token}
         categorias={categorias}
         onCategoriaCreada={handleCategoriaCreada}

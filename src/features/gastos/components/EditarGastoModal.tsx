@@ -1,28 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { updateGastoPropuesto, type GastoPropuesto } from '../services/gastoPropuestoService'
-import { createCategoria, type Categoria } from '../services/categoriaService'
+import { createCategoria, type Categoria } from '../../categorias/services/categoriaService'
 
 interface Props {
   show: boolean
   gasto: GastoPropuesto | null
   onClose: () => void
   onUpdated: () => void
+  onGastoActualizado: (gasto: GastoPropuesto) => void
   token: string | null
   categorias: Categoria[]
   onCategoriaCreada: (categoria: Categoria) => void
 }
 
-export default function EditarGastoModal({ show, gasto, onClose, onUpdated, token, categorias, onCategoriaCreada }: Props) {
-  const [form, setForm] = useState({
+function formFromGasto(gasto: GastoPropuesto | null) {
+  return {
     categoria_id: String(gasto?.categoria_id ?? ''),
     nombre: gasto?.nombre ?? '',
     precio_unitario: String(gasto?.precio_unitario ?? ''),
     cantidad: String(gasto?.cantidad ?? ''),
-  })
+  }
+}
+
+export default function EditarGastoModal({ show, gasto, onClose, onUpdated, onGastoActualizado, token, categorias, onCategoriaCreada }: Props) {
+  const [form, setForm] = useState(() => formFromGasto(gasto))
   const [actualizando, setActualizando] = useState(false)
   const [error, setError] = useState('')
   const [creandoNuevaCategoria, setCreandoNuevaCategoria] = useState(false)
   const [nuevaCategoria, setNuevaCategoria] = useState('')
+
+  useEffect(() => {
+    if (show) {
+      setForm(formFromGasto(gasto))
+      setCreandoNuevaCategoria(false)
+      setNuevaCategoria('')
+      setError('')
+    }
+  }, [show, gasto])
 
   if (!show || !gasto) return null
 
@@ -155,15 +169,22 @@ export default function EditarGastoModal({ show, gasto, onClose, onUpdated, toke
             disabled={actualizando || !form.categoria_id}
             onClick={async () => {
               setError('')
+              const cambios: Record<string, unknown> = {}
+              if (Number(form.categoria_id) !== gasto.categoria_id) cambios.categoria_id = Number(form.categoria_id)
+              if (form.nombre !== gasto.nombre) cambios.nombre = form.nombre
+              if (Number(form.precio_unitario) !== gasto.precio_unitario) cambios.precio_unitario = Number(form.precio_unitario)
+              if (Number(form.cantidad) !== gasto.cantidad) cambios.cantidad = Number(form.cantidad)
+
+              if (Object.keys(cambios).length === 0) {
+                onClose()
+                return
+              }
+
               setActualizando(true)
               try {
                 if (!token) return
-                await updateGastoPropuesto(token, gasto.id, {
-                  categoria_id: Number(form.categoria_id),
-                  nombre: form.nombre,
-                  precio_unitario: Number(form.precio_unitario),
-                  cantidad: Number(form.cantidad),
-                })
+                const updated = await updateGastoPropuesto(token, gasto.id, cambios)
+                onGastoActualizado(updated)
                 onClose()
                 onUpdated()
               } catch (err) {
