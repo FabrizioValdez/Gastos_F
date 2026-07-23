@@ -8,7 +8,6 @@ import GastosPropuestosPanel from '../features/gastos/components/GastosPropuesto
 import { calcularBalances } from '../features/gastos/utils/balance'
 import type { User } from '../features/usuarios/services/userService'
 import type { GastoPropuesto } from '../features/gastos/services/gastoPropuestoService'
-import { getDelegarCompras } from '../features/compras/services/delegarComprasService'
 
 
 type Seccion = 'inicio' | 'gastos-propuestos' | 'Delegar Compras'
