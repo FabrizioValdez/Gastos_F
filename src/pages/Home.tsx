@@ -8,8 +8,10 @@ import GastosPropuestosPanel from '../features/gastos/components/GastosPropuesto
 import { calcularBalances } from '../features/gastos/utils/balance'
 import type { User } from '../features/usuarios/services/userService'
 import type { GastoPropuesto } from '../features/gastos/services/gastoPropuestoService'
+import { getDelegarCompras } from '../features/compras/services/delegarComprasService'
 
-type Seccion = 'inicio' | 'gastos-propuestos'
+
+type Seccion = 'inicio' | 'gastos-propuestos' | 'Delegar Compras'
 
 export default function Home() {
   const { user, token, logout } = useAuth()
@@ -103,6 +105,18 @@ export default function Home() {
               }}
             >
               Gastos Propuestos
+            </button>
+            <button
+              onClick={() => setSeccion('Delegar Compras')}
+              className={`w-full text-left px-3 py-2 rounded text-sm cursor-pointer font-inherit border-none ${
+                seccion === 'Delegar Compras' ? 'font-semibold' : ''
+              }`}
+              style={{
+                background: seccion === 'Delegar Compras' ? 'var(--accent-bg)' : 'transparent',
+                color: seccion === 'Delegar Compras' ? 'var(--accent)' : 'var(--text)',
+              }}
+            >
+              Delegar Compras
             </button>
           </nav>
 
